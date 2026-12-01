@@ -35,6 +35,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -42,6 +44,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 class ExpiryJobIntegrationTest extends AbstractMySqlIntegrationTest {
+
+    private static final UUID SEED_OVERDUE_RESERVATION_ID =
+            UUID.fromString("01938000-0000-7000-8000-000000000202");
 
     @Autowired private DataSource dataSource;
     @Autowired private ReservationService reservationService;
@@ -55,6 +60,18 @@ class ExpiryJobIntegrationTest extends AbstractMySqlIntegrationTest {
     @Autowired private ExpiryProperties expiryProperties;
     @Autowired private ExpiryJob expiryJob;
     @Autowired private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void shieldSeedOverdueReservation() {
+        // Prevent ExpiryJobIntegrationTest from mutating Liquibase 011 seed fixture (SKU_A)
+        // regardless of JUnit test class execution order in the shared MySQL container.
+        forceExpiresAt(SEED_OVERDUE_RESERVATION_ID, Instant.now().plus(1, ChronoUnit.DAYS));
+    }
+
+    @AfterEach
+    void restoreSeedOverdueReservation() {
+        forceExpiresAt(SEED_OVERDUE_RESERVATION_ID, Instant.now().minus(30, ChronoUnit.MINUTES));
+    }
 
     @Test
     void iInt02_twoInstancesRaceOnExpiredReservations_onlyOneProcessesAndBalancesReconcile() throws Exception {
@@ -127,7 +144,7 @@ class ExpiryJobIntegrationTest extends AbstractMySqlIntegrationTest {
 
             assertThat(r1.failed()).isZero();
             assertThat(r2.failed()).isZero();
-            assertThat(r1.expired() + r2.expired()).isGreaterThanOrEqualTo(2);
+            assertThat(r1.expired() + r2.expired()).isEqualTo(2);
         } finally {
             pool.shutdownNow();
         }
