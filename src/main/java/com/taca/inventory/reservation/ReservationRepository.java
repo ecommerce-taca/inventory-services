@@ -147,6 +147,37 @@ public class ReservationRepository {
         return jdbcTemplate.update(sql, params);
     }
 
+    public List<UUID> findExpiredReservationIds(Instant now, int batchSize) {
+        String sql = """
+                SELECT id
+                FROM stock_reservations
+                WHERE status = 'RESERVED'
+                  AND expires_at <= :now
+                ORDER BY expires_at ASC, id ASC
+                LIMIT :batchSize
+                """;
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("now", toUtcDateTime(now))
+                .addValue("batchSize", batchSize, Types.INTEGER);
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> UuidBinaryCodec.fromBytes(rs.getBytes("id")));
+    }
+
+    public int updateStatusToExpired(UUID id, Instant expiredAt, Instant updatedAt) {
+        String sql = """
+                UPDATE stock_reservations
+                SET status = 'EXPIRED',
+                    expired_at = :expiredAt,
+                    updated_at = :updatedAt
+                WHERE id = :id
+                  AND status = 'RESERVED'
+                """;
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("id", UuidBinaryCodec.toBytes(id), Types.BINARY)
+                .addValue("expiredAt", toUtcDateTime(expiredAt))
+                .addValue("updatedAt", toUtcDateTime(updatedAt));
+        return jdbcTemplate.update(sql, params);
+    }
+
     private static StockReservation mapReservation(ResultSet rs, int rowNum) throws SQLException {
         return new StockReservation(
                 UuidBinaryCodec.fromBytes(rs.getBytes("id")),

@@ -16,6 +16,7 @@ import org.testcontainers.mysql.MySQLContainer;
                 "inventory.security.internal-token=" + AbstractMySqlIntegrationTest.INTERNAL_TOKEN,
                 "spring.liquibase.contexts=test",
                 "spring.kafka.listener.auto-startup=false",
+                "inventory.expiry.enabled=false",
                 "spring.datasource.hikari.maximum-pool-size=20",
                 "spring.datasource.hikari.connection-timeout=10000"
         })

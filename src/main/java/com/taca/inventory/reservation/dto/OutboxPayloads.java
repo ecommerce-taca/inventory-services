@@ -77,4 +77,11 @@ public final class OutboxPayloads {
             @JsonProperty("released_at") Instant releasedAt
     ) {
     }
+    public record ReservationExpired(
+            @JsonProperty("reservation_id") UUID reservationId,
+            @JsonProperty("order_intent_id") UUID orderIntentId,
+            @JsonProperty("status") ReservationStatus status,
+            @JsonProperty("expired_at") Instant expiredAt
+    ) {
+    }
 }
