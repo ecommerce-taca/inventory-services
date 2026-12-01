@@ -1,0 +1,24 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-stock-movements
+      author: db-engineer
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE stock_movements (
+                id BINARY(16) NOT NULL,
+                sku_id BINARY(16) NOT NULL,
+                reservation_id BINARY(16) NULL,
+                order_intent_id BINARY(16) NULL,
+                delta_available BIGINT NOT NULL DEFAULT 0,
+                delta_reserved BIGINT NOT NULL DEFAULT 0,
+                reason VARCHAR(32) NOT NULL,
+                source VARCHAR(32) NOT NULL,
+                actor_user_id BINARY(16) NULL,
+                reference_id VARCHAR(128) NOT NULL,
+                occurred_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                PRIMARY KEY (id)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+      rollback:
+        - sql:
+            sql: DROP TABLE IF EXISTS stock_movements;

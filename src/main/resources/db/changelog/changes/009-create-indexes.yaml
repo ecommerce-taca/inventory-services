@@ -1,0 +1,58 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-create-indexes
+      author: db-engineer
+      changes:
+        - sql:
+            sql: CREATE INDEX idx_inventory_items_shop_status_updated ON inventory_items (shop_id, status, updated_at);
+        - sql:
+            sql: CREATE INDEX idx_inventory_items_product_status ON inventory_items (product_id, status);
+        - sql:
+            sql: CREATE INDEX idx_stock_reservations_intent_status ON stock_reservations (order_intent_id, status);
+        - sql:
+            sql: CREATE INDEX idx_stock_reservations_status_expires ON stock_reservations (status, expires_at);
+        - sql:
+            sql: CREATE INDEX idx_stock_reservation_items_sku_res ON stock_reservation_items (sku_id, reservation_id);
+        - sql:
+            sql: CREATE INDEX idx_stock_movements_sku_occurred ON stock_movements (sku_id, occurred_at);
+        - sql:
+            sql: CREATE INDEX idx_stock_movements_res_occurred ON stock_movements (reservation_id, occurred_at);
+        - sql:
+            sql: CREATE INDEX idx_stock_movements_ref_reason ON stock_movements (reference_id, reason);
+        - sql:
+            sql: CREATE INDEX idx_idempotency_keys_expires ON idempotency_keys (expires_at);
+        - sql:
+            sql: CREATE INDEX idx_outbox_events_pub_occurred ON outbox_events (published_at, occurred_at);
+        - sql:
+            sql: CREATE INDEX idx_outbox_events_agg_occurred ON outbox_events (aggregate_type, aggregate_id, occurred_at);
+        - sql:
+            sql: CREATE INDEX idx_inventory_audits_sku_occurred ON inventory_audits (sku_id, occurred_at);
+        - sql:
+            sql: CREATE INDEX idx_inventory_audits_shop_occurred ON inventory_audits (shop_id, occurred_at);
+      rollback:
+        - sql:
+            sql: DROP INDEX idx_inventory_audits_shop_occurred ON inventory_audits;
+        - sql:
+            sql: DROP INDEX idx_inventory_audits_sku_occurred ON inventory_audits;
+        - sql:
+            sql: DROP INDEX idx_outbox_events_agg_occurred ON outbox_events;
+        - sql:
+            sql: DROP INDEX idx_outbox_events_pub_occurred ON outbox_events;
+        - sql:
+            sql: DROP INDEX idx_idempotency_keys_expires ON idempotency_keys;
+        - sql:
+            sql: DROP INDEX idx_stock_movements_ref_reason ON stock_movements;
+        - sql:
+            sql: DROP INDEX idx_stock_movements_res_occurred ON stock_movements;
+        - sql:
+            sql: DROP INDEX idx_stock_movements_sku_occurred ON stock_movements;
+        - sql:
+            sql: DROP INDEX idx_stock_reservation_items_sku_res ON stock_reservation_items;
+        - sql:
+            sql: DROP INDEX idx_stock_reservations_status_expires ON stock_reservations;
+        - sql:
+            sql: DROP INDEX idx_stock_reservations_intent_status ON stock_reservations;
+        - sql:
+            sql: DROP INDEX idx_inventory_items_product_status ON inventory_items;
+        - sql:
+            sql: DROP INDEX idx_inventory_items_shop_status_updated ON inventory_items;

@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-stock-reservation-items
+      author: db-engineer
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE stock_reservation_items (
+                id BINARY(16) NOT NULL,
+                reservation_id BINARY(16) NOT NULL,
+                sku_id BINARY(16) NOT NULL,
+                quantity BIGINT NOT NULL,
+                created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                PRIMARY KEY (id),
+                UNIQUE KEY uq_stock_reservation_items_res_sku (reservation_id, sku_id),
+                CONSTRAINT fk_stock_reservation_items_reservation FOREIGN KEY (reservation_id) REFERENCES stock_reservations (id)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+      rollback:
+        - sql:
+            sql: DROP TABLE IF EXISTS stock_reservation_items;
