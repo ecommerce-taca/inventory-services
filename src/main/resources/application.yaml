@@ -35,3 +35,9 @@ inventory:
   observability:
     env: ${INVENTORY_OBSERVABILITY_ENV:${SPRING_PROFILES_ACTIVE:local}}
     version: ${INVENTORY_OBSERVABILITY_VERSION:0.0.1-SNAPSHOT}
+  expiry:
+    enabled: ${INVENTORY_EXPIRY_ENABLED:true}
+    batch-size: ${INVENTORY_EXPIRY_BATCH_SIZE:500}
+    interval-ms: ${INVENTORY_EXPIRY_INTERVAL_MS:30000}
+    lock-name: ${INVENTORY_EXPIRY_LOCK_NAME:inventory:reservation-expiry}
+    lock-timeout-seconds: ${INVENTORY_EXPIRY_LOCK_TIMEOUT_SECONDS:0}
