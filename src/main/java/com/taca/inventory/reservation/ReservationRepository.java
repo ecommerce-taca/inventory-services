@@ -92,6 +92,13 @@ public class ReservationRepository {
         return jdbcTemplate.query(sql, params, RESERVATION_ROW_MAPPER).stream().findFirst();
     }
 
+    public Optional<StockReservation> findByOrderId(UUID orderId) {
+        String sql = SELECT_COLUMNS + " WHERE order_id = :orderId ORDER BY created_at DESC LIMIT 1";
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("orderId", UuidBinaryCodec.toBytes(orderId), Types.BINARY);
+        return jdbcTemplate.query(sql, params, RESERVATION_ROW_MAPPER).stream().findFirst();
+    }
+
     public Optional<StockReservation> findByIdForUpdate(UUID id) {
         String sql = SELECT_COLUMNS + " WHERE id = :id FOR UPDATE";
         MapSqlParameterSource params = new MapSqlParameterSource()

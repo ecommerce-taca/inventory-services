@@ -41,3 +41,16 @@ inventory:
     interval-ms: ${INVENTORY_EXPIRY_INTERVAL_MS:30000}
     lock-name: ${INVENTORY_EXPIRY_LOCK_NAME:inventory:reservation-expiry}
     lock-timeout-seconds: ${INVENTORY_EXPIRY_LOCK_TIMEOUT_SECONDS:0}
+  outbox:
+    enabled: ${INVENTORY_OUTBOX_ENABLED:true}
+    topic: ${INVENTORY_OUTBOX_TOPIC:inventory.events.v1}
+    dlq-topic: ${INVENTORY_OUTBOX_DLQ_TOPIC:inventory.events.v1.dlq}
+    poll-interval-ms: ${INVENTORY_OUTBOX_POLL_INTERVAL_MS:1000}
+    batch-size: ${INVENTORY_OUTBOX_BATCH_SIZE:100}
+    max-attempts: ${INVENTORY_OUTBOX_MAX_ATTEMPTS:3}
+    backoff-ms: ${INVENTORY_OUTBOX_BACKOFF_MS:2000}
+    send-timeout-ms: ${INVENTORY_OUTBOX_SEND_TIMEOUT_MS:5000}
+  kafka:
+    topics:
+      product-events: ${INVENTORY_KAFKA_PRODUCT_EVENTS_TOPIC:product.events.v1}
+      order-events: ${INVENTORY_KAFKA_ORDER_EVENTS_TOPIC:order.events.v1}
