@@ -1,0 +1,8 @@
+package com.taca.inventory.reservation.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+public record ReleaseReservationRequest(
+        @JsonProperty("reason") String reason
+) {
+}
