@@ -15,7 +15,9 @@ import org.testcontainers.mysql.MySQLContainer;
         properties = {
                 "inventory.security.internal-token=" + AbstractMySqlIntegrationTest.INTERNAL_TOKEN,
                 "spring.liquibase.contexts=test",
-                "spring.kafka.listener.auto-startup=false"
+                "spring.kafka.listener.auto-startup=false",
+                "spring.datasource.hikari.maximum-pool-size=20",
+                "spring.datasource.hikari.connection-timeout=10000"
         })
 @AutoConfigureMockMvc
 public abstract class AbstractMySqlIntegrationTest {
