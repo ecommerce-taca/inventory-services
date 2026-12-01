@@ -1,0 +1,34 @@
+# Git
+.git
+.gitignore
+
+# Build output
+target/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+*.key
+*.crt
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Documentation / local artifacts not needed for build
+README.md
+docs/
+.yaak/
+compose.yaml
