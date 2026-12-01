@@ -147,6 +147,60 @@ public class BalanceRepository {
         return jdbcTemplate.update(INSERT_IF_ABSENT_SQL, params);
     }
 
+    public List<InventoryBalance> findPageByShop(
+            UUID shopId,
+            UUID skuId,
+            UUID productId,
+            InventoryItemStatus status,
+            int limit,
+            int offset
+    ) {
+        StringBuilder sql = new StringBuilder(SELECT_COLUMNS).append(" WHERE shop_id = :shopId");
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("shopId", UuidBinaryCodec.toBytes(shopId), Types.BINARY)
+                .addValue("limit", limit, Types.INTEGER)
+                .addValue("offset", offset, Types.INTEGER);
+        if (skuId != null) {
+            sql.append(" AND sku_id = :skuId");
+            params.addValue("skuId", UuidBinaryCodec.toBytes(skuId), Types.BINARY);
+        }
+        if (productId != null) {
+            sql.append(" AND product_id = :productId");
+            params.addValue("productId", UuidBinaryCodec.toBytes(productId), Types.BINARY);
+        }
+        if (status != null) {
+            sql.append(" AND status = :status");
+            params.addValue("status", status.name(), Types.VARCHAR);
+        }
+        sql.append(" ORDER BY updated_at DESC, sku_id ASC LIMIT :limit OFFSET :offset");
+        return jdbcTemplate.query(sql.toString(), params, ROW_MAPPER);
+    }
+
+    public long countByShop(
+            UUID shopId,
+            UUID skuId,
+            UUID productId,
+            InventoryItemStatus status
+    ) {
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM inventory_items WHERE shop_id = :shopId");
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("shopId", UuidBinaryCodec.toBytes(shopId), Types.BINARY);
+        if (skuId != null) {
+            sql.append(" AND sku_id = :skuId");
+            params.addValue("skuId", UuidBinaryCodec.toBytes(skuId), Types.BINARY);
+        }
+        if (productId != null) {
+            sql.append(" AND product_id = :productId");
+            params.addValue("productId", UuidBinaryCodec.toBytes(productId), Types.BINARY);
+        }
+        if (status != null) {
+            sql.append(" AND status = :status");
+            params.addValue("status", status.name(), Types.VARCHAR);
+        }
+        Long count = jdbcTemplate.queryForObject(sql.toString(), params, Long.class);
+        return count != null ? count : 0L;
+    }
+
     private static InventoryBalance mapRow(ResultSet rs, int rowNum) throws SQLException {
         return new InventoryBalance(
                 UuidBinaryCodec.fromBytes(rs.getBytes("id")),

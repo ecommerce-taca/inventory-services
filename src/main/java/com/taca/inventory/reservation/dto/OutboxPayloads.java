@@ -84,4 +84,16 @@ public final class OutboxPayloads {
             @JsonProperty("expired_at") Instant expiredAt
     ) {
     }
+
+    public record InventoryAdjusted(
+            @JsonProperty("sku_id") UUID skuId,
+            @JsonProperty("shop_id") UUID shopId,
+            @JsonProperty("delta_available") long deltaAvailable,
+            @JsonProperty("reason") String reason,
+            @JsonProperty("actor_user_id") UUID actorUserId,
+            @JsonProperty("movement_id") UUID movementId,
+            @JsonProperty("version") long version,
+            @JsonProperty("occurred_at") Instant occurredAt
+    ) {
+    }
 }
