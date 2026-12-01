@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-create-outbox-events
+      author: db-engineer
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE outbox_events (
+                id BINARY(16) NOT NULL,
+                aggregate_type VARCHAR(64) NOT NULL,
+                aggregate_id BINARY(16) NOT NULL,
+                event_type VARCHAR(128) NOT NULL,
+                topic VARCHAR(128) NOT NULL DEFAULT 'inventory.events.v1',
+                payload JSON NOT NULL,
+                traceparent VARCHAR(128) NULL,
+                tracestate VARCHAR(512) NULL,
+                request_id VARCHAR(64) NULL,
+                occurred_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                published_at DATETIME(6) NULL,
+                attempt_count INT NOT NULL DEFAULT 0,
+                last_error VARCHAR(1000) NULL,
+                dlq_at DATETIME(6) NULL,
+                PRIMARY KEY (id)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+      rollback:
+        - sql:
+            sql: DROP TABLE IF EXISTS outbox_events;

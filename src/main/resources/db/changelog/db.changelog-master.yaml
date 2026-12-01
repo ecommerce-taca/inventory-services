@@ -1,3 +1,25 @@
 databaseChangeLog:
   - include:
       file: db/changelog/changes/000-baseline.yaml
+  - include:
+      file: db/changelog/changes/001-init-database.yaml
+  - include:
+      file: db/changelog/changes/002-create-inventory-items.yaml
+  - include:
+      file: db/changelog/changes/003-create-stock-reservations.yaml
+  - include:
+      file: db/changelog/changes/004-create-stock-reservation-items.yaml
+  - include:
+      file: db/changelog/changes/005-create-stock-movements.yaml
+  - include:
+      file: db/changelog/changes/006-create-idempotency-keys.yaml
+  - include:
+      file: db/changelog/changes/007-create-outbox-events.yaml
+  - include:
+      file: db/changelog/changes/008-create-inventory-audits.yaml
+  - include:
+      file: db/changelog/changes/009-create-indexes.yaml
+  - include:
+      file: db/changelog/changes/010-add-check-constraints.yaml
+  - include:
+      file: db/changelog/changes/011-seed-local-test-fixtures.yaml

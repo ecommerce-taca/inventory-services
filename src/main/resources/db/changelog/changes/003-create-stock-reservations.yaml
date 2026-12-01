@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-stock-reservations
+      author: db-engineer
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE stock_reservations (
+                id BINARY(16) NOT NULL,
+                order_intent_id BINARY(16) NOT NULL,
+                order_id BINARY(16) NULL,
+                idempotency_key VARCHAR(128) NOT NULL,
+                status VARCHAR(16) NOT NULL,
+                expires_at DATETIME(6) NOT NULL,
+                committed_at DATETIME(6) NULL,
+                released_at DATETIME(6) NULL,
+                release_reason VARCHAR(255) NULL,
+                expired_at DATETIME(6) NULL,
+                created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+                PRIMARY KEY (id),
+                UNIQUE KEY uq_stock_reservations_idem_intent (idempotency_key, order_intent_id)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+      rollback:
+        - sql:
+            sql: DROP TABLE IF EXISTS stock_reservations;

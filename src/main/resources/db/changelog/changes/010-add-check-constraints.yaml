@@ -1,0 +1,50 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-add-check-constraints
+      author: db-engineer
+      changes:
+        - sql:
+            sql: ALTER TABLE inventory_items ADD CONSTRAINT chk_inventory_items_qty_available_non_neg CHECK (qty_available >= 0);
+        - sql:
+            sql: ALTER TABLE inventory_items ADD CONSTRAINT chk_inventory_items_qty_reserved_non_neg CHECK (qty_reserved >= 0);
+        - sql:
+            sql: ALTER TABLE inventory_items ADD CONSTRAINT chk_inventory_items_qty_available_max CHECK (qty_available <= 999999999);
+        - sql:
+            sql: ALTER TABLE inventory_items ADD CONSTRAINT chk_inventory_items_qty_reserved_max CHECK (qty_reserved <= 999999999);
+        - sql:
+            sql: ALTER TABLE inventory_items ADD CONSTRAINT chk_inventory_items_version_non_neg CHECK (version >= 0);
+        - sql:
+            sql: ALTER TABLE inventory_items ADD CONSTRAINT chk_inventory_items_status CHECK (status IN ('ACTIVE', 'DISABLED', 'ARCHIVED'));
+        - sql:
+            sql: ALTER TABLE stock_reservations ADD CONSTRAINT chk_stock_reservations_status CHECK (status IN ('RESERVED', 'COMMITTED', 'RELEASED', 'EXPIRED'));
+        - sql:
+            sql: ALTER TABLE stock_reservation_items ADD CONSTRAINT chk_stock_reservation_items_qty CHECK (quantity >= 1 AND quantity <= 999999999);
+        - sql:
+            sql: ALTER TABLE stock_movements ADD CONSTRAINT chk_stock_movements_reason CHECK (reason IN ('INITIALIZE', 'RESERVE', 'COMMIT', 'RELEASE', 'RELEASE_COMMITTED', 'EXPIRE', 'ADJUSTMENT', 'RETURN', 'DAMAGE'));
+        - sql:
+            sql: ALTER TABLE stock_movements ADD CONSTRAINT chk_stock_movements_source CHECK (source IN ('SELLER', 'ADMIN', 'IMPORT', 'SYSTEM'));
+        - sql:
+            sql: ALTER TABLE outbox_events ADD CONSTRAINT chk_outbox_events_attempt_count CHECK (attempt_count >= 0);
+      rollback:
+        - sql:
+            sql: ALTER TABLE outbox_events DROP CHECK chk_outbox_events_attempt_count;
+        - sql:
+            sql: ALTER TABLE stock_movements DROP CHECK chk_stock_movements_source;
+        - sql:
+            sql: ALTER TABLE stock_movements DROP CHECK chk_stock_movements_reason;
+        - sql:
+            sql: ALTER TABLE stock_reservation_items DROP CHECK chk_stock_reservation_items_qty;
+        - sql:
+            sql: ALTER TABLE stock_reservations DROP CHECK chk_stock_reservations_status;
+        - sql:
+            sql: ALTER TABLE inventory_items DROP CHECK chk_inventory_items_status;
+        - sql:
+            sql: ALTER TABLE inventory_items DROP CHECK chk_inventory_items_version_non_neg;
+        - sql:
+            sql: ALTER TABLE inventory_items DROP CHECK chk_inventory_items_qty_reserved_max;
+        - sql:
+            sql: ALTER TABLE inventory_items DROP CHECK chk_inventory_items_qty_available_max;
+        - sql:
+            sql: ALTER TABLE inventory_items DROP CHECK chk_inventory_items_qty_reserved_non_neg;
+        - sql:
+            sql: ALTER TABLE inventory_items DROP CHECK chk_inventory_items_qty_available_non_neg;

@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-idempotency-keys
+      author: db-engineer
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE idempotency_keys (
+                idempotency_key VARCHAR(128) NOT NULL,
+                operation VARCHAR(64) NOT NULL,
+                caller_scope VARCHAR(128) NOT NULL,
+                request_hash CHAR(64) NOT NULL,
+                response_status INT NULL,
+                response_snapshot JSON NULL,
+                status VARCHAR(32) NOT NULL,
+                created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                expires_at DATETIME(6) NOT NULL,
+                PRIMARY KEY (idempotency_key, operation, caller_scope)
+              ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+      rollback:
+        - sql:
+            sql: DROP TABLE IF EXISTS idempotency_keys;
