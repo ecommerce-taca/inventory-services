@@ -53,4 +53,5 @@ inventory:
   kafka:
     topics:
       product-events: ${INVENTORY_KAFKA_PRODUCT_EVENTS_TOPIC:product.events.v1}
+      sku-events: ${INVENTORY_KAFKA_SKU_EVENTS_TOPIC:sku.events.v1}
       order-events: ${INVENTORY_KAFKA_ORDER_EVENTS_TOPIC:order.events.v1}

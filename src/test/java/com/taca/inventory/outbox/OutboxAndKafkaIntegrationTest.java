@@ -61,7 +61,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @EmbeddedKafka(
         partitions = 1,
-        topics = {"inventory.events.v1", "inventory.events.v1.dlq", "product.events.v1", "order.events.v1"}
+        topics = {"inventory.events.v1", "inventory.events.v1.dlq", "product.events.v1", "sku.events.v1", "order.events.v1"}
 )
 @TestPropertySource(properties = {
         "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
@@ -121,6 +121,86 @@ class OutboxAndKafkaIntegrationTest extends AbstractMySqlIntegrationTest {
         assertThat(loaded.sourceVersion()).isEqualTo(3L);
         assertThat(loaded.qtyAvailable()).isZero();
         assertThat(loaded.qtyReserved()).isZero();
+    }
+
+    @Test
+    void bug059_debeziumEnvelopedProductSkusUpdated_syncsNewAndDeactivatedSkus() throws Exception {
+        UUID skuKeep = UuidV7.generate();
+        UUID skuRemoved = UuidV7.generate();
+        UUID productId = UuidV7.generate();
+        UUID shopId = UuidV7.generate();
+
+        String v2Envelope = objectMapper.writeValueAsString(Map.of(
+                "event_type", "product.skus_updated",
+                "version", 2,
+                "schema_version", 1,
+                "aggregate_type", "PRODUCT",
+                "payload", Map.of(
+                        "product_id", productId.toString(),
+                        "shop_id", shopId.toString(),
+                        "version", 2,
+                        "skus", List.of(
+                                Map.of("sku_id", skuKeep.toString(), "seller_sku", "KEEP-01", "status", "ACTIVE", "version", 1),
+                                Map.of("sku_id", skuRemoved.toString(), "seller_sku", "REM-01", "status", "ACTIVE", "version", 1)
+                        )
+                )
+        ));
+        productSkuEventConsumer.onMessage(new ConsumerRecord<>("product.events.v1", 0, 10L, productId.toString(), v2Envelope));
+
+        InventoryBalance keepBal = balanceRepository.findBySkuId(skuKeep).orElseThrow();
+        InventoryBalance remBal = balanceRepository.findBySkuId(skuRemoved).orElseThrow();
+        assertThat(keepBal.status()).isEqualTo(InventoryItemStatus.ACTIVE);
+        assertThat(keepBal.sellerSku()).isEqualTo("KEEP-01");
+        assertThat(keepBal.sourceVersion()).isEqualTo(2L);
+        assertThat(remBal.status()).isEqualTo(InventoryItemStatus.ACTIVE);
+        assertThat(remBal.sourceVersion()).isEqualTo(2L);
+
+        // Next product.skus_updated (version 3) marks removed SKU as INACTIVE (BUG-060 payload)
+        String v3PayloadJson = objectMapper.writeValueAsString(Map.of(
+                "product_id", productId.toString(),
+                "shop_id", shopId.toString(),
+                "version", 3,
+                "skus", List.of(
+                        Map.of("sku_id", skuKeep.toString(), "seller_sku", "KEEP-01-RENAMED", "status", "ACTIVE", "version", 1),
+                        Map.of("sku_id", skuRemoved.toString(), "seller_sku", "REM-01", "status", "INACTIVE", "version", 1)
+                )
+        ));
+        // Also test Debezium stringified payload format
+        String v3EnvelopeStringPayload = objectMapper.writeValueAsString(Map.of(
+                "event_type", "product.skus_updated",
+                "version", 3,
+                "payload", v3PayloadJson
+        ));
+        productSkuEventConsumer.onMessage(new ConsumerRecord<>("product.events.v1", 0, 11L, productId.toString(), v3EnvelopeStringPayload));
+
+        // Stale v2 re-delivery must be ignored
+        productSkuEventConsumer.onMessage(new ConsumerRecord<>("product.events.v1", 0, 12L, productId.toString(), v2Envelope));
+
+        InventoryBalance keepAfter = balanceRepository.findBySkuId(skuKeep).orElseThrow();
+        InventoryBalance remAfter = balanceRepository.findBySkuId(skuRemoved).orElseThrow();
+        assertThat(keepAfter.sellerSku()).isEqualTo("KEEP-01-RENAMED");
+        assertThat(keepAfter.status()).isEqualTo(InventoryItemStatus.ACTIVE);
+        assertThat(keepAfter.sourceVersion()).isEqualTo(3L);
+        assertThat(remAfter.status()).isEqualTo(InventoryItemStatus.DISABLED);
+        assertThat(remAfter.sourceVersion()).isEqualTo(3L);
+
+        // Bulk-import enveloped sku.created on sku.events.v1
+        UUID importedSkuId = UuidV7.generate();
+        String importedEnvelope = objectMapper.writeValueAsString(Map.of(
+                "event_type", "sku.created",
+                "version", 1,
+                "payload", Map.of(
+                        "sku_id", importedSkuId.toString(),
+                        "product_id", productId.toString(),
+                        "shop_id", shopId.toString(),
+                        "seller_sku", "IMP-01",
+                        "status", "ACTIVE"
+                )
+        ));
+        productSkuEventConsumer.onMessage(new ConsumerRecord<>("sku.events.v1", 0, 0L, importedSkuId.toString(), importedEnvelope));
+        InventoryBalance importedBal = balanceRepository.findBySkuId(importedSkuId).orElseThrow();
+        assertThat(importedBal.sellerSku()).isEqualTo("IMP-01");
+        assertThat(importedBal.status()).isEqualTo(InventoryItemStatus.ACTIVE);
     }
 
     @Test

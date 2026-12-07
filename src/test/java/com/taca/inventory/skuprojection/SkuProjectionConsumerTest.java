@@ -73,4 +73,35 @@ class SkuProjectionConsumerTest {
         verify(projectionRepository).updateIfNewerVersion(eq(skuId), any(), eq(InventoryItemStatus.DISABLED), eq(3L), eq(FIXED_NOW));
         verify(projectionRepository).updateIfNewerVersion(eq(skuId), any(), eq(InventoryItemStatus.ACTIVE), eq(2L), eq(FIXED_NOW));
     }
+
+    @Test
+    void bug059_productSkusUpdated_insertsNewSkusAndUpdatesExistingToDisabled() {
+        UUID newSkuId = UuidV7.generate();
+        UUID existingSkuId = UuidV7.generate();
+        UUID productId = UuidV7.generate();
+        UUID shopId = UuidV7.generate();
+
+        when(balanceRepository.insertIfAbsent(any(InventoryBalance.class))).thenAnswer(inv -> {
+            InventoryBalance b = inv.getArgument(0);
+            return b.skuId().equals(newSkuId) ? 1 : 0;
+        });
+        when(projectionRepository.updateIfNewerVersion(existingSkuId, "TEE-OLD", InventoryItemStatus.DISABLED, 4L, FIXED_NOW))
+                .thenReturn(1);
+
+        service.handleProductSkusUpdated(java.util.List.of(
+                new ProductSkuEvent("product.skus_updated", newSkuId, productId, shopId, "TEE-NEW", InventoryItemStatus.ACTIVE, 4L),
+                new ProductSkuEvent("product.skus_updated", existingSkuId, productId, shopId, "TEE-OLD", InventoryItemStatus.DISABLED, 4L)
+        ));
+
+        verify(projectionRepository).updateIfNewerVersion(existingSkuId, "TEE-OLD", InventoryItemStatus.DISABLED, 4L, FIXED_NOW);
+    }
+
+    @Test
+    void bug059_mapStatus_mapsCatalogInactiveAndDraftToDisabled() {
+        assertThat(ProductSkuEvent.mapStatus("ACTIVE")).isEqualTo(InventoryItemStatus.ACTIVE);
+        assertThat(ProductSkuEvent.mapStatus("INACTIVE")).isEqualTo(InventoryItemStatus.DISABLED);
+        assertThat(ProductSkuEvent.mapStatus("DRAFT")).isEqualTo(InventoryItemStatus.DISABLED);
+        assertThat(ProductSkuEvent.mapStatus("DISABLED")).isEqualTo(InventoryItemStatus.DISABLED);
+        assertThat(ProductSkuEvent.mapStatus("ARCHIVED")).isEqualTo(InventoryItemStatus.ARCHIVED);
+    }
 }
