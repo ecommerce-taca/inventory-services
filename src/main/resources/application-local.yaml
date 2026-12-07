@@ -1,0 +1,21 @@
+spring:
+  config:
+    import: optional:file:.env.local[.properties]
+  docker:
+    compose:
+      enabled: false
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/inventorydb?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+  liquibase:
+    contexts: ${SPRING_LIQUIBASE_CONTEXTS:local,prod}
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+inventory:
+  security:
+    internal-token: ${INVENTORY_SECURITY_INTERNAL_TOKEN:local-dev-internal-token}
