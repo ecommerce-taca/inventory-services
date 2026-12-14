@@ -15,6 +15,7 @@ import com.taca.inventory.reservation.dto.ReleaseReservationRequest;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
@@ -85,5 +86,18 @@ class OrderCancelledConsumerTest {
     void ignoresEventMissingBothIds() {
         consumer.handleOrderCancelled(new OrderCancelledEvent("order.cancelled", null, null, "noop"));
         verifyNoInteractions(reservationService, reservationRepository);
+    }
+
+    @Test
+    void acceptsOrderEnvelopeWithNestedPayload() {
+        UUID reservationId = UuidV7.generate();
+        UUID orderId = UuidV7.generate();
+        String value = "{\"event_type\":\"order.cancelled\",\"payload\":{\"reservation_id\":\""
+                + reservationId + "\",\"order_id\":\"" + orderId
+                + "\",\"reason\":\"STOCK_FAILURE\"}}";
+        consumer.onMessage(new ConsumerRecord<>("order.events.v1", 0, 0, orderId.toString(), value));
+
+        verify(reservationService).release(reservationId, "order-cancel:" + orderId,
+                "KAFKA_ORDER_CANCEL", new ReleaseReservationRequest("STOCK_FAILURE"));
     }
 }

@@ -159,6 +159,7 @@ public class OutboxPublisher {
                 row.payload()
         );
         record.headers().add(HEADER_EVENT_TYPE, row.eventType().getBytes(StandardCharsets.UTF_8));
+        record.headers().add("event_id", row.id().toString().getBytes(StandardCharsets.UTF_8));
         if (dlqReason != null) {
             record.headers().add(HEADER_DLQ_REASON, dlqReason.getBytes(StandardCharsets.UTF_8));
         }

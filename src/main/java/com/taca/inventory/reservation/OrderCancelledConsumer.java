@@ -52,14 +52,17 @@ public class OrderCancelledConsumer {
         TraceContext previous = TraceContext.current();
         TraceContext.set(tracePropagator.extract(record.headers()));
         try {
-            OrderCancelledEvent event = objectMapper.readValue(record.value(), OrderCancelledEvent.class);
-            String eventType = (event.eventType() != null && !event.eventType().isBlank())
-                    ? event.eventType()
+            var root = objectMapper.readTree(record.value());
+            var body = root.path("payload").isObject() ? root.path("payload") : root;
+            OrderCancelledEvent parsed = objectMapper.readValue(body.toString(), OrderCancelledEvent.class);
+            String eventType = (root.path("event_type").isTextual() && !root.path("event_type").asText().isBlank())
+                    ? root.path("event_type").asText()
                     : readHeader(record, "event_type");
             if (eventType != null && !EVENT_ORDER_CANCELLED.equals(eventType.trim())) {
                 return;
             }
-            handleOrderCancelled(event);
+            handleOrderCancelled(new OrderCancelledEvent(eventType, parsed.reservationId(),
+                    parsed.orderId(), parsed.reason()));
         } catch (Exception ex) {
             log.warn("Failed to process order.cancelled event error={}", ex.getClass().getSimpleName());
         } finally {
