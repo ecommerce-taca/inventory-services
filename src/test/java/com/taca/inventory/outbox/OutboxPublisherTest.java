@@ -93,6 +93,8 @@ class OutboxPublisherTest {
         assertThat(sent.key()).isEqualTo(aggId.toString());
         assertThat(new String(sent.headers().lastHeader("event_type").value(), StandardCharsets.UTF_8))
                 .isEqualTo(OutboxEventType.RESERVATION_CREATED);
+        assertThat(new String(sent.headers().lastHeader("event_id").value(), StandardCharsets.UTF_8))
+                .isEqualTo(outboxId.toString());
         assertThat(new String(sent.headers().lastHeader("traceparent").value(), StandardCharsets.UTF_8))
                 .startsWith("00-4bf92f3577b34da6a3ce929d0e0e4736-").endsWith("-01");
         assertThat(new String(sent.headers().lastHeader("tracestate").value(), StandardCharsets.UTF_8))

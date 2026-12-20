@@ -6,6 +6,8 @@ import com.taca.inventory.common.error.InventoryException;
 import com.taca.inventory.common.uuid.UuidBinaryCodec;
 import com.taca.inventory.observability.trace.TraceContext;
 import com.taca.inventory.reservation.ReservationService;
+import com.taca.inventory.reservation.ReservationRepository;
+import com.taca.inventory.reservation.dto.ReservationStatusResponse;
 import com.taca.inventory.reservation.dto.CommitReservationRequest;
 import com.taca.inventory.reservation.dto.CommitReservationResponse;
 import com.taca.inventory.reservation.dto.ReleaseReservationRequest;
@@ -35,15 +37,18 @@ public class InventoryController {
 
     private final BalanceService balanceService;
     private final ReservationService reservationService;
+    private final ReservationRepository reservationRepository;
     private final AuthorizationPolicy authorizationPolicy;
 
     public InventoryController(
             BalanceService balanceService,
             ReservationService reservationService,
+            ReservationRepository reservationRepository,
             AuthorizationPolicy authorizationPolicy
     ) {
         this.balanceService = Objects.requireNonNull(balanceService, "balanceService must not be null");
         this.reservationService = Objects.requireNonNull(reservationService, "reservationService must not be null");
+        this.reservationRepository = Objects.requireNonNull(reservationRepository, "reservationRepository must not be null");
         this.authorizationPolicy = Objects.requireNonNull(authorizationPolicy, "authorizationPolicy must not be null");
     }
 
@@ -86,6 +91,20 @@ public class InventoryController {
         ActorContext actor = authorizationPolicy.requireInternalService();
         ReserveResponse response = reservationService.reserve(idempotencyKey, resolveCallerScope(actor), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(response, resolveRequestId()));
+    }
+
+    @GetMapping("/reservations/{reservationId}")
+    public ApiResponse<ReservationStatusResponse> getReservation(
+            @PathVariable("reservationId") String reservationIdRaw
+    ) {
+        authorizationPolicy.requireInternalService();
+        UUID reservationId = UuidBinaryCodec.parseStrict(reservationIdRaw);
+        var reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new InventoryException(ErrorCode.INVENTORY_RESERVATION_NOT_FOUND,
+                        "Reservation not found"));
+        return ApiResponse.of(new ReservationStatusResponse(reservation.id(), reservation.orderId(),
+                reservation.status(), reservation.expiresAt(), reservation.committedAt(),
+                reservation.releasedAt(), reservation.expiredAt()), resolveRequestId());
     }
 
     @PostMapping("/reservations/{reservationId}/commit")

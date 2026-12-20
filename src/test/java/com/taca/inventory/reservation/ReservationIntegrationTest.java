@@ -2,6 +2,7 @@ package com.taca.inventory.reservation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -81,6 +82,14 @@ class ReservationIntegrationTest extends AbstractMySqlIntegrationTest {
                 objectMapper.readTree(result.getResponse().getContentAsString())
                         .path("data").path("reservation_id").asText()
         );
+
+        mockMvc.perform(get(RESERVATIONS_URL + "/" + resId)
+                        .header(HEADER_TOKEN, INTERNAL_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.reservation_id").value(resId.toString()))
+                .andExpect(jsonPath("$.data.status").value("RESERVED"));
+        mockMvc.perform(get(RESERVATIONS_URL + "/" + resId))
+                .andExpect(status().isUnauthorized());
 
         assertBalance(sku1, 7L, 3L);
         assertBalance(sku2, 6L, 2L);
