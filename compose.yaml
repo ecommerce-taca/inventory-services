@@ -55,7 +55,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-inventory}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:-auth-user-kafka-1:9092}
       SPRING_LIQUIBASE_CONTEXTS: local,prod
-      INVENTORY_SECURITY_INTERNAL_TOKEN: local-dev-internal-token
+      INVENTORY_SECURITY_INTERNAL_TOKEN: ${INVENTORY_SECURITY_INTERNAL_TOKEN:-local-dev-internal-token}
     depends_on:
       mysql:
         condition: service_healthy
